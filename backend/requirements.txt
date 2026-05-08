@@ -1,0 +1,12 @@
+Flask
+Flask-Cors
+Flask-JWT-Extended
+Flask-SQLAlchemy
+Flask-Migrate
+python-dotenv
+psycopg2-binary
+redis
+celery
+langchain
+langchain-ollama
+ollama
