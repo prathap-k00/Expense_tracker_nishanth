@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { LayoutDashboard, MessageSquare, Receipt, Settings, Users } from 'lucide-react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { LayoutDashboard, MessageSquare, Plus, Receipt, Settings, Users } from 'lucide-react'
+import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import ToastViewport from '../components/ui/ToastViewport'
 import { cn } from '../lib/cn'
 import { useAdminUi } from '../store/uiStore'
@@ -63,6 +63,21 @@ export default function AdminShell() {
         </main>
       </div>
       <ToastViewport />
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="fixed bottom-20 right-4 z-40 lg:bottom-8 lg:right-8"
+      >
+        <div className="flex flex-col items-end gap-2">
+          <Link
+            to="/notifications"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-primary text-white shadow-glow lg:hidden"
+            aria-label="Quick broadcast"
+          >
+            <Plus className="h-6 w-6" />
+          </Link>
+        </div>
+      </motion.div>
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-white/[0.08] bg-admin-sidebar/95 backdrop-blur-xl lg:hidden">
         <MobileNav />
       </nav>

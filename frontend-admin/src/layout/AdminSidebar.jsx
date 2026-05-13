@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
+  Bell,
   CreditCard,
   LayoutDashboard,
   Lock,
@@ -70,8 +71,8 @@ export default function AdminSidebar() {
             </div>
             {!(sidebarCollapsed && isLg) ? (
               <div className="min-w-0">
-                <p className="text-sm font-semibold truncate">FinanceOS</p>
-                <p className="text-[10px] text-admin-muted uppercase tracking-wider">Admin</p>
+                <p className="text-sm font-semibold truncate tracking-tight">FinanceOS Admin</p>
+                <p className="text-[10px] text-admin-muted uppercase tracking-wider">Control plane</p>
               </div>
             ) : null}
           </div>

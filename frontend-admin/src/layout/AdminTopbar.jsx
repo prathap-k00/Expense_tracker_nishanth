@@ -8,6 +8,8 @@ import { Link } from 'react-router-dom'
 
 export default function AdminTopbar() {
   const logout = useAdminAuth((s) => s.logout)
+  const displayLabel = useAdminAuth((s) => s.displayLabel || 'Administrator')
+  const role = useAdminAuth((s) => s.role || 'super_admin')
   const pushToast = useAdminUi((s) => s.pushToast)
   const [profileOpen, setProfileOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -31,6 +33,12 @@ export default function AdminTopbar() {
         >
           <LineChart className="h-4 w-4" /> Analytics
         </Link>
+        <Link
+          to="/notifications"
+          className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-medium text-admin-muted hover:text-white"
+        >
+          Broadcast
+        </Link>
         <button
           type="button"
           className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-admin-muted hover:text-white"
@@ -48,7 +56,10 @@ export default function AdminTopbar() {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
               <Zap className="h-4 w-4 text-white" />
             </span>
-            <span className="hidden sm:block text-xs text-admin-muted">Super Admin</span>
+            <span className="hidden sm:block text-left text-xs text-admin-muted leading-tight">
+              <span className="block text-white/90">{displayLabel}</span>
+              <span className="text-[10px] capitalize opacity-80">{role.replace(/_/g, ' ')}</span>
+            </span>
             <ChevronDown className="h-4 w-4 text-admin-muted" />
           </button>
           <AnimatePresence>

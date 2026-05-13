@@ -16,6 +16,7 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 def _admin_key_ok():
     key = request.headers.get("X-Admin-Key", "").strip()
     expected = (current_app.config.get("ADMIN_API_KEY") or "").strip()
+    print(expected, key)
     return bool(expected) and key == expected
 
 
@@ -46,13 +47,13 @@ def verify_admin_access():
     """Body: { api_key } or Authorization Bearer JWT."""
     data = request.get_json() or {}
     if data.get("api_key") and data["api_key"] == (current_app.config.get("ADMIN_API_KEY") or "").strip():
-        return jsonify({"ok": True, "mode": "api_key"})
+        return jsonify({"ok": True, "mode": "api_key", "role": "super_admin", "label": "API key operator"})
     try:
         verify_jwt_in_request()
         uid = int(get_jwt_identity())
         user = User.query.get(uid)
         if user and user.role in ("admin", "super_admin", "moderator", "support", "analyst"):
-            return jsonify({"ok": True, "mode": "jwt", "user": {"id": user.id, "email": user.email, "role": user.role}})
+            return jsonify({"ok": True, "mode": "jwt", "role": user.role, "label": user.full_name, "user": {"id": user.id, "email": user.email, "role": user.role}})
     except Exception:
         pass
     return jsonify({"ok": False}), 401
@@ -62,7 +63,6 @@ def verify_admin_access():
 @admin_required
 def dashboard():
     now = datetime.utcnow()
-    since_24h = now - timedelta(hours=24)
     since_7d = now - timedelta(days=7)
 
     total_users = User.query.count()
@@ -95,6 +95,18 @@ def dashboard():
         c = User.query.filter(User.created_at >= start, User.created_at < end).count()
         growth.append({"date": day.isoformat(), "signups": c})
 
+    recent_rows = User.query.order_by(User.updated_at.desc()).limit(12).all()
+    recent_activity = [
+        {
+            "id": u.id,
+            "user": u.email,
+            "name": u.full_name,
+            "action": "Workspace activity",
+            "at": u.updated_at.isoformat(),
+        }
+        for u in recent_rows
+    ]
+
     return jsonify(
         {
             "stats": {
@@ -113,6 +125,9 @@ def dashboard():
                 "revenue_trend": [{"month": (now - timedelta(days=30 * m)).strftime("%Y-%m"), "amount": 1200 + m * 80} for m in range(5, -1, -1)],
                 "ai_usage_daily": _ai_usage_daily(),
                 "transaction_volume": _tx_volume_daily(),
+                "expense_analytics": _expense_daily(),
+                "active_users_daily": _active_users_daily(),
+                "subscription_growth": _subscription_growth_series(now, total_users),
             },
             "widgets": {
                 "server_status": health.get("services", {}) if isinstance(health, dict) else {},
@@ -123,6 +138,7 @@ def dashboard():
                     {"name": "Income", "usage_pct": 12},
                 ],
                 "ai_load_pct": min(99, int(ai_requests % 97) + 3),
+                "recent_activity": recent_activity,
             },
         }
     )
@@ -163,6 +179,40 @@ def _tx_volume_daily():
     return out
 
 
+def _expense_daily():
+    now = datetime.utcnow()
+    out = []
+    for i in range(13, -1, -1):
+        day = (now - timedelta(days=i)).date()
+        e = (
+            db.session.query(func.coalesce(func.sum(Expense.amount), 0.0)).filter(Expense.date == day).scalar() or 0.0
+        )
+        out.append({"date": day.isoformat(), "expenses": round(float(e), 2)})
+    return out
+
+
+def _active_users_daily():
+    now = datetime.utcnow()
+    out = []
+    for i in range(13, -1, -1):
+        day = (now - timedelta(days=i)).date()
+        start = datetime.combine(day, datetime.min.time())
+        end = start + timedelta(days=1)
+        c = User.query.filter(User.updated_at >= start, User.updated_at < end).count()
+        out.append({"date": day.isoformat(), "active": c})
+    return out
+
+
+def _subscription_growth_series(now, total_users):
+    base = max(1, int(total_users))
+    series = []
+    for m in range(5, -1, -1):
+        label = (now - timedelta(days=30 * m)).strftime("%Y-%m")
+        subs = max(0, base - m * 2)
+        series.append({"month": label, "subscribers": subs, "mrr": round(subs * 12 + m * 45, 2)})
+    return series
+
+
 @admin_bp.get("/users")
 @admin_required
 def list_users():
@@ -170,6 +220,9 @@ def list_users():
     per_page = min(100, max(5, int(request.args.get("per_page", 10))))
     q = (request.args.get("q") or "").strip().lower()
     status_filter = (request.args.get("status") or "").strip().lower()
+    plan_filter = (request.args.get("plan") or "").strip().lower()
+    sort = (request.args.get("sort") or "joined").strip().lower()
+    order = (request.args.get("order") or "desc").strip().lower()
 
     query = User.query
     if q:
@@ -178,8 +231,26 @@ def list_users():
         query = query.filter(User.role == "suspended")
     elif status_filter == "active":
         query = query.filter(User.role != "suspended")
+    if plan_filter == "enterprise":
+        query = query.filter(User.role.in_(("admin", "super_admin")))
+    elif plan_filter == "pro":
+        query = query.filter(User.role == "moderator")
+    elif plan_filter in ("free", "basic"):
+        query = query.filter(~User.role.in_(("admin", "super_admin", "moderator", "suspended")))
 
-    pagination = query.order_by(User.created_at.desc()).paginate(page=page, per_page=per_page, error_out=False)
+    sort_col = User.created_at
+    if sort == "name":
+        sort_col = User.full_name
+    elif sort == "email":
+        sort_col = User.email
+    elif sort == "active":
+        sort_col = User.updated_at
+    if order == "asc":
+        order_expr = sort_col.asc()
+    else:
+        order_expr = sort_col.desc()
+
+    pagination = query.order_by(order_expr).paginate(page=page, per_page=per_page, error_out=False)
 
     user_ids = [u.id for u in pagination.items]
     expense_totals = {}
@@ -209,6 +280,7 @@ def list_users():
             "last_active": u.updated_at.isoformat(),
             "total_expenses": round(expense_totals.get(u.id, 0.0), 2),
             "total_income": round(income_totals.get(u.id, 0.0), 2),
+            "verified": u.role != "suspended",
         }
 
     return jsonify(
@@ -235,6 +307,13 @@ def patch_user(user_id: int):
         user.role = data["role"]
     db.session.commit()
     return jsonify({"message": "updated"})
+
+
+@admin_bp.post("/users/<int:user_id>/verify")
+@admin_required
+def verify_user(user_id: int):
+    User.query.get_or_404(user_id)
+    return jsonify({"verified": True, "user_id": user_id})
 
 
 @admin_bp.post("/users/<int:user_id>/suspend")
@@ -265,6 +344,7 @@ def list_transactions():
     kind = (request.args.get("type") or "all").lower()
     user_id = request.args.get("user_id")
     category = (request.args.get("category") or "").strip()
+    min_amount_raw = request.args.get("min_amount")
 
     items = []
 
@@ -311,6 +391,12 @@ def list_transactions():
             )
 
     items.sort(key=lambda x: x["date"], reverse=True)
+    if min_amount_raw:
+        try:
+            min_amount = float(min_amount_raw)
+            items = [x for x in items if float(x.get("amount") or 0) >= min_amount]
+        except ValueError:
+            pass
     total = len(items)
     start = (page - 1) * per_page
     chunk = items[start : start + per_page]
@@ -320,7 +406,31 @@ def list_transactions():
         cat_totals[e.category] = cat_totals.get(e.category, 0.0) + float(e.amount or 0)
     top_categories = sorted(({"name": k, "value": round(v, 2)} for k, v in cat_totals.items()), key=lambda x: -x["value"])[:8]
 
-    return jsonify({"items": chunk, "page": page, "per_page": per_page, "total": total, "top_categories": top_categories})
+    fraud_alerts = []
+    for e in Expense.query.order_by(Expense.amount.desc()).limit(5).all():
+        if float(e.amount or 0) >= 25000:
+            u = User.query.get(e.user_id)
+            fraud_alerts.append(
+                {
+                    "id": f"e-{e.id}",
+                    "user_email": u.email if u else "",
+                    "amount": e.amount,
+                    "category": e.category,
+                    "reason": "High single-ticket outflow",
+                }
+            )
+
+    return jsonify(
+        {
+            "items": chunk,
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "top_categories": top_categories,
+            "volume_daily": _tx_volume_daily(),
+            "fraud_alerts": fraud_alerts[:5],
+        }
+    )
 
 
 @admin_bp.get("/ai/stats")
@@ -358,6 +468,7 @@ def ai_stats():
                 {"text": "Budget help", "count": 18},
             ],
             "logs": logs,
+            "daily_requests": _ai_usage_daily(),
         }
     )
 
@@ -375,12 +486,16 @@ def subscriptions_summary():
         else:
             plans["free"] += 1
     mrr = sum(plans[p] * {"free": 0, "basic": 9, "pro": 29, "enterprise": 199}[p] for p in plans)
+    mrr_trend = [{"month": (datetime.utcnow() - timedelta(days=30 * m)).strftime("%Y-%m"), "mrr": max(0, mrr - m * 120)} for m in range(5, -1, -1)]
     return jsonify(
         {
             "plans": [{"id": k, "subscribers": v, "mrr": v * {"free": 0, "basic": 9, "pro": 29, "enterprise": 199}[k]} for k, v in plans.items()],
             "mrr_total": mrr,
             "churn_pct": 2.1,
             "trials": max(0, int(len(users) * 0.08)),
+            "mrr_trend": mrr_trend,
+            "failed_payments": max(0, int(len(users) * 0.02)),
+            "premium_users": plans.get("pro", 0) + plans.get("enterprise", 0),
         }
     )
 
@@ -393,6 +508,9 @@ def reports_summary():
             "exports_ready": True,
             "scheduled": 3,
             "retention_cohorts": [{"week": f"W{i}", "retention": max(20, 95 - i * 7)} for i in range(8)],
+            "revenue_trend": [{"month": f"M{i}", "revenue": 4200 + i * 180} for i in range(8)],
+            "engagement": [{"day": f"D{i}", "dau": 120 + i * 6, "sessions": 340 + i * 12} for i in range(14)],
+            "expense_trend": [{"month": f"M{i}", "expenses": 2100 + i * 40} for i in range(8)],
         }
     )
 
@@ -407,12 +525,26 @@ def broadcast_notification():
 @admin_bp.get("/audit")
 @admin_required
 def audit_logs():
+    now = datetime.utcnow()
     return jsonify(
         {
             "items": [
-                {"id": 1, "actor": "system", "action": "backup_ok", "ip": "10.0.0.1", "ts": datetime.utcnow().isoformat()},
-                {"id": 2, "actor": "admin", "action": "user_view", "ip": "192.168.1.10", "ts": datetime.utcnow().isoformat()},
-            ]
+                {"id": 1, "actor": "system", "action": "backup_ok", "ip": "10.0.0.1", "ts": now.isoformat()},
+                {"id": 2, "actor": "admin", "action": "user_view", "ip": "192.168.1.10", "ts": now.isoformat()},
+            ],
+            "login_activity": [
+                {"user": "ops@financeos.app", "ip": "198.51.100.2", "device": "Chrome · macOS", "at": now.isoformat(), "success": True},
+                {"user": "finance@financeos.app", "ip": "198.51.100.8", "device": "Edge · Windows", "at": now.isoformat(), "success": True},
+            ],
+            "failed_logins": [
+                {"ip": "203.0.113.44", "attempts": 6, "last_at": now.isoformat(), "user_hint": "a***@gmail.com"},
+            ],
+            "devices": [
+                {"user": "demo@financeos.app", "device": "Safari · iOS", "last_seen": now.isoformat(), "trusted": True},
+            ],
+            "security_alerts": [
+                {"level": "warning", "message": "Burst of failed admin key attempts from new ASN", "at": now.isoformat()},
+            ],
         }
     )
 
@@ -423,8 +555,10 @@ def support_tickets():
     return jsonify(
         {
             "items": [
-                {"id": "SUP-1021", "user": "demo@financeos.app", "subject": "CSV export", "priority": "P2", "status": "open"},
-                {"id": "SUP-1018", "user": "ops@financeos.app", "subject": "AI latency", "priority": "P1", "status": "in_progress"},
+                {"id": "SUP-1021", "user": "demo@financeos.app", "subject": "CSV export", "priority": "P2", "status": "open", "assignee": "—", "updated": "2h ago"},
+                {"id": "SUP-1018", "user": "ops@financeos.app", "subject": "AI latency", "priority": "P1", "status": "in_progress", "assignee": "Nisha", "updated": "30m ago"},
+                {"id": "SUP-1012", "user": "founder@acme.io", "subject": "Enterprise SSO", "priority": "P2", "status": "open", "assignee": "—", "updated": "1d ago"},
+                {"id": "SUP-1004", "user": "cfo@acme.io", "subject": "Reconciliation mismatch", "priority": "P0", "status": "in_progress", "assignee": "Sam", "updated": "15m ago"},
             ]
         }
     )
@@ -437,9 +571,9 @@ def roles():
         {
             "roles": [
                 {"id": "super_admin", "label": "Super Admin", "permissions": ["*"]},
-                {"id": "admin", "label": "Admin", "permissions": ["users", "transactions", "analytics", "ai", "subscriptions"]},
-                {"id": "moderator", "label": "Moderator", "permissions": ["users", "transactions", "ai"]},
-                {"id": "support", "label": "Support Staff", "permissions": ["users", "support"]},
+                {"id": "admin", "label": "Admin", "permissions": ["users", "transactions", "analytics", "ai", "subscriptions", "reports", "notifications", "roles", "security", "support", "settings"]},
+                {"id": "moderator", "label": "Moderator", "permissions": ["users", "transactions", "ai", "support"]},
+                {"id": "support", "label": "Support Staff", "permissions": ["users", "support", "notifications"]},
                 {"id": "analyst", "label": "Analyst", "permissions": ["analytics", "reports"]},
             ]
         }

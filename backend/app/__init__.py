@@ -1,3 +1,4 @@
+import os
 import urllib.error
 import urllib.request
 from flask import Flask
@@ -8,11 +9,37 @@ from .extensions import db, jwt, migrate
 from .routes import register_blueprints
 
 
+def _cors_origins_from_config(app):
+    """Comma-separated origins; strip whitespace. '*' allows any origin (dev only)."""
+    raw = (app.config.get("CORS_ORIGINS") or "*").strip()
+    if raw == "*":
+        return "*"
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    return origins if origins else "*"
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
 
-    CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"].split(",")}})
+    # Development: allow any browser origin (localhost, 127.0.0.1, LAN IPs like http://192.168.1.4:5174).
+    # Production: set FLASK_ENV=production and list real origins in CORS_ORIGINS.
+    _is_dev = os.environ.get("FLASK_ENV", "").lower() == "development" or os.environ.get("FLASK_DEBUG", "0").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    cors_origins = "*" if _is_dev else _cors_origins_from_config(app)
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": cors_origins,
+                "allow_headers": ["Content-Type", "Authorization", "X-Admin-Key"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            }
+        },
+    )
 
     db.init_app(app)
     jwt.init_app(app)
