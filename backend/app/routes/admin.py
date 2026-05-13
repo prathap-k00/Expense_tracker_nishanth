@@ -16,7 +16,6 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 def _admin_key_ok():
     key = request.headers.get("X-Admin-Key", "").strip()
     expected = (current_app.config.get("ADMIN_API_KEY") or "").strip()
-    print(expected, key)
     return bool(expected) and key == expected
 
 
@@ -213,6 +212,21 @@ def _subscription_growth_series(now, total_users):
     return series
 
 
+def _user_payload(u: User, expense_totals: dict, income_totals: dict):
+    return {
+        "id": u.id,
+        "full_name": u.full_name,
+        "email": u.email,
+        "role": u.role,
+        "status": "suspended" if u.role == "suspended" else "active",
+        "joined_at": u.created_at.isoformat(),
+        "last_active": u.updated_at.isoformat(),
+        "total_expenses": round(expense_totals.get(u.id, 0.0), 2),
+        "total_income": round(income_totals.get(u.id, 0.0), 2),
+        "verified": u.role != "suspended",
+    }
+
+
 @admin_bp.get("/users")
 @admin_required
 def list_users():
@@ -220,7 +234,6 @@ def list_users():
     per_page = min(100, max(5, int(request.args.get("per_page", 10))))
     q = (request.args.get("q") or "").strip().lower()
     status_filter = (request.args.get("status") or "").strip().lower()
-    plan_filter = (request.args.get("plan") or "").strip().lower()
     sort = (request.args.get("sort") or "joined").strip().lower()
     order = (request.args.get("order") or "desc").strip().lower()
 
@@ -231,12 +244,16 @@ def list_users():
         query = query.filter(User.role == "suspended")
     elif status_filter == "active":
         query = query.filter(User.role != "suspended")
-    if plan_filter == "enterprise":
-        query = query.filter(User.role.in_(("admin", "super_admin")))
-    elif plan_filter == "pro":
-        query = query.filter(User.role == "moderator")
-    elif plan_filter in ("free", "basic"):
-        query = query.filter(~User.role.in_(("admin", "super_admin", "moderator", "suspended")))
+
+    active_days_raw = request.args.get("active_days")
+    if active_days_raw:
+        try:
+            nd = int(active_days_raw)
+            nd = max(1, min(nd, 90))
+            since = datetime.utcnow() - timedelta(days=nd)
+            query = query.filter(User.updated_at >= since, User.role != "suspended")
+        except ValueError:
+            pass
 
     sort_col = User.created_at
     if sort == "name":
@@ -265,33 +282,45 @@ def list_users():
         ):
             income_totals[uid] = float(total or 0)
 
-    def serialize(u: User):
-        plan = "free"
-        if u.role in ("admin", "super_admin"):
-            plan = "enterprise"
-        return {
-            "id": u.id,
-            "full_name": u.full_name,
-            "email": u.email,
-            "role": u.role,
-            "subscription": plan,
-            "status": "suspended" if u.role == "suspended" else "active",
-            "joined_at": u.created_at.isoformat(),
-            "last_active": u.updated_at.isoformat(),
-            "total_expenses": round(expense_totals.get(u.id, 0.0), 2),
-            "total_income": round(income_totals.get(u.id, 0.0), 2),
-            "verified": u.role != "suspended",
-        }
-
     return jsonify(
         {
-            "items": [serialize(u) for u in pagination.items],
+            "items": [_user_payload(u, expense_totals, income_totals) for u in pagination.items],
             "page": pagination.page,
             "per_page": pagination.per_page,
             "total": pagination.total,
             "pages": pagination.pages,
         }
     )
+
+
+@admin_bp.get("/users/<int:user_id>")
+@admin_required
+def get_user(user_id: int):
+    u = User.query.get_or_404(user_id)
+    expense_totals = {}
+    income_totals = {}
+    for uid, total in (
+        db.session.query(Expense.user_id, func.sum(Expense.amount)).filter(Expense.user_id == user_id).group_by(Expense.user_id).all()
+    ):
+        expense_totals[uid] = float(total or 0)
+    for uid, total in (
+        db.session.query(Income.user_id, func.sum(Income.amount)).filter(Income.user_id == user_id).group_by(Income.user_id).all()
+    ):
+        income_totals[uid] = float(total or 0)
+    return jsonify(_user_payload(u, expense_totals, income_totals))
+
+
+@admin_bp.post("/users/<int:user_id>/reset-password")
+@admin_required
+def reset_user_password(user_id: int):
+    user = User.query.get_or_404(user_id)
+    data = request.get_json() or {}
+    pw = (data.get("password") or "").strip()
+    if len(pw) < 6:
+        return jsonify({"error": "Password must be at least 6 characters."}), 400
+    user.set_password(pw)
+    db.session.commit()
+    return jsonify({"message": "password updated"})
 
 
 @admin_bp.patch("/users/<int:user_id>")

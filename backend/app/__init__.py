@@ -1,7 +1,7 @@
 import os
 import urllib.error
 import urllib.request
-from flask import Flask
+from flask import Flask, jsonify, request
 from sqlalchemy import text
 from flask_cors import CORS
 from .config import Config
@@ -46,6 +46,40 @@ def create_app():
     migrate.init_app(app, db)
 
     register_blueprints(app)
+
+    @app.before_request
+    def block_suspended_jwt_session():
+        """Reject Bearer JWT for accounts with role suspended (blocks old tokens after suspend)."""
+        if request.method == "OPTIONS":
+            return None
+        path = request.path or ""
+        if path.startswith("/api/auth/login") or path.startswith("/api/auth/register"):
+            return None
+        if not path.startswith("/api/"):
+            return None
+        auth = request.headers.get("Authorization") or ""
+        if not auth.startswith("Bearer "):
+            return None
+        from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
+        from flask_jwt_extended.exceptions import JWTExtendedException
+
+        from .models import User
+
+        try:
+            verify_jwt_in_request(optional=False)
+        except JWTExtendedException:
+            return None
+
+        uid = get_jwt_identity()
+        if uid is None:
+            return None
+        try:
+            user = User.query.get(int(uid))
+        except (TypeError, ValueError):
+            return None
+        if user is not None and user.role == "suspended":
+            return jsonify({"error": "This account has been suspended."}), 403
+        return None
 
     @app.get("/api/health")
     def health():

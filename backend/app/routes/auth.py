@@ -24,5 +24,7 @@ def login():
     user = User.query.filter_by(email=data.get("email")).first()
     if not user or not user.check_password(data.get("password", "")):
         return jsonify({"error": "Invalid credentials"}), 401
+    if user.role == "suspended":
+        return jsonify({"error": "This account has been suspended. Contact support if you need help."}), 403
     token = create_access_token(identity=str(user.id))
     return jsonify({"access_token": token, "user": {"id": user.id, "name": user.full_name}})
