@@ -46,6 +46,12 @@ export function FinanceProvider({ children }) {
     await refreshBudgets()
   }
 
+  const deleteExpense = async (id) => {
+    await client.delete(`/expenses/${id}`)
+    await refreshExpenses()
+    await refreshSummary()
+  }
+
   useEffect(() => {
     refreshExpenses().catch(() => {})
     refreshIncome().catch(() => {})
@@ -53,7 +59,26 @@ export function FinanceProvider({ children }) {
     refreshSummary().catch(() => {})
   }, [])
 
-  return <FinanceContext.Provider value={{ expenses, income, budgets, summary, addExpense, addIncome, addBudget, refreshExpenses, refreshIncome, refreshBudgets, refreshSummary }}>{children}</FinanceContext.Provider>
+  return (
+    <FinanceContext.Provider
+      value={{
+        expenses,
+        income,
+        budgets,
+        summary,
+        addExpense,
+        addIncome,
+        addBudget,
+        deleteExpense,
+        refreshExpenses,
+        refreshIncome,
+        refreshBudgets,
+        refreshSummary,
+      }}
+    >
+      {children}
+    </FinanceContext.Provider>
+  )
 }
 
 export const useFinance = () => useContext(FinanceContext)

@@ -1,3 +1,4 @@
+from .admin import admin_bp
 from .analytics import analytics_bp
 from .auth import auth_bp
 from .budgets import budgets_bp
@@ -8,6 +9,7 @@ from .integrations import integrations_bp
 
 
 def register_blueprints(app):
+    app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(expenses_bp)
     app.register_blueprint(income_bp)

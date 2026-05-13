@@ -1,5 +1,9 @@
+import { motion } from 'framer-motion'
+import { ArrowRight, Sparkles, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Button from '../components/ui/Button'
+import GlassCard from '../components/ui/GlassCard'
 import { useAuth } from '../context/AuthContext'
 
 export default function SignupPage() {
@@ -22,38 +26,78 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center">
-      <form onSubmit={submit} className="bg-slate-800 p-6 rounded-lg w-full max-w-sm space-y-3">
-        <h1 className="text-xl font-semibold">Create Account</h1>
-        {error ? <p className="text-red-400 text-sm">{error}</p> : null}
-        <input
-          className="w-full text-black px-3 py-2 rounded"
-          placeholder="Full Name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          required
-        />
-        <input
-          className="w-full text-black px-3 py-2 rounded"
-          placeholder="Email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          className="w-full text-black px-3 py-2 rounded"
-          placeholder="Password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button className="w-full bg-blue-600 px-3 py-2 rounded">Sign Up</button>
-        <p className="text-sm text-slate-300">
-          Already have an account? <Link className="text-blue-400" to="/login">Login</Link>
-        </p>
-      </form>
+    <main className="relative min-h-screen overflow-hidden bg-finance-bg bg-gradient-mesh flex items-center justify-center px-4 py-16">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(124,58,237,0.18),_transparent_55%)]" />
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative w-full max-w-md">
+        <GlassCard className="p-8 border border-white/[0.1] shadow-glow">
+          <div className="mb-8 flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-primary shadow-glow-sm">
+              <UserPlus className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-indigo-200/80">FinanceOS</p>
+              <h1 className="text-2xl font-semibold tracking-tight">Create workspace</h1>
+            </div>
+          </div>
+
+          <form onSubmit={submit} className="space-y-4">
+            {error ? (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
+                {error}
+              </div>
+            ) : null}
+
+            <label className="space-y-1.5 text-xs text-finance-muted block">
+              Full name
+              <input
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                placeholder="Nisha Verma"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            </label>
+            <label className="space-y-1.5 text-xs text-finance-muted block">
+              Email
+              <input
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                placeholder="you@company.com"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </label>
+            <label className="space-y-1.5 text-xs text-finance-muted block">
+              Password
+              <input
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                placeholder="••••••••"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </label>
+
+            <Button type="submit" className="w-full justify-center gap-2 mt-2">
+              Launch FinanceOS <ArrowRight className="h-4 w-4" />
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-finance-muted">
+            Already have access?{' '}
+            <Link className="text-indigo-300 hover:text-white font-medium" to="/login">
+              Sign in
+            </Link>
+          </p>
+
+          <div className="mt-8 flex items-center gap-2 rounded-2xl border border-violet-500/20 bg-violet-500/5 px-3 py-2 text-[11px] text-finance-muted">
+            <Sparkles className="h-4 w-4 text-violet-300" />
+            Premium onboarding walkthrough activates after first login.
+          </div>
+        </GlassCard>
+      </motion.div>
     </main>
   )
 }
