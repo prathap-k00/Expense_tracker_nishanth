@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import * as Icons from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Button from '../ui/Button'
 import GlassCard from '../ui/GlassCard'
 import { cn } from '../../lib/cn'
@@ -31,15 +31,44 @@ const CATEGORY_ICON = {
   Others: Icons.CircleDot,
 }
 
-export default function ExpenseComposer({ onSubmit }) {
-  const [form, setForm] = useState({
-    amount: '',
-    category: 'Food',
-    date: new Date().toISOString().slice(0, 10),
-    notes: '',
-    is_recurring: false,
-  })
+const emptyForm = {
+  amount: '',
+  category: 'Food',
+  date: new Date().toISOString().slice(0, 10),
+  notes: '',
+  is_recurring: false,
+}
+
+function expenseToForm(expense) {
+  if (!expense) return { ...emptyForm, date: new Date().toISOString().slice(0, 10) }
+  return {
+    amount: String(expense.amount ?? ''),
+    category: expense.category || 'Food',
+    date: String(expense.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+    notes: expense.notes || '',
+    is_recurring: Boolean(expense.is_recurring),
+  }
+}
+
+export default function ExpenseComposer({ initialExpense, onCancel, onSubmit }) {
+  const isEditing = Boolean(initialExpense)
+  const [form, setForm] = useState(() => expenseToForm(initialExpense))
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    setForm(expenseToForm(initialExpense))
+  }, [initialExpense])
+
+  const chips = useMemo(() => {
+    if (form.category && !categories.includes(form.category)) {
+      return [form.category, ...categories]
+    }
+    return categories
+  }, [form.category])
+
+  const resetForm = () => {
+    setForm(expenseToForm(initialExpense))
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -51,24 +80,32 @@ export default function ExpenseComposer({ onSubmit }) {
         amount: Number(form.amount),
         is_recurring: Boolean(form.is_recurring),
       })
-      setForm((prev) => ({ ...prev, amount: '', notes: '', is_recurring: false }))
+      if (isEditing) {
+        onCancel?.()
+      } else {
+        setForm(expenseToForm(null))
+      }
     } finally {
       setLoading(false)
     }
   }
-
-  const chips = useMemo(() => categories, [])
 
   return (
     <motion.div layout className="lg:sticky lg:top-24">
       <GlassCard className="p-6 space-y-5 border border-indigo-500/15 shadow-glow-sm">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-indigo-200/80">Capture</p>
-            <h3 className="text-lg font-semibold">Floating expense composer</h3>
+            <p className="text-xs uppercase tracking-[0.2em] text-indigo-200/80">
+              {isEditing ? 'Update' : 'Capture'}
+            </p>
+            <h3 className="text-lg font-semibold">{isEditing ? 'Edit expense' : 'Floating expense composer'}</h3>
           </div>
           <div className="hidden sm:flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] border border-white/[0.08]">
-            <Icons.Sparkles className="h-5 w-5 text-indigo-200" />
+            {isEditing ? (
+              <Icons.Pencil className="h-5 w-5 text-indigo-200" />
+            ) : (
+              <Icons.Sparkles className="h-5 w-5 text-indigo-200" />
+            )}
           </div>
         </div>
 
@@ -79,7 +116,7 @@ export default function ExpenseComposer({ onSubmit }) {
               <input
                 inputMode="decimal"
                 className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
-                placeholder="₹ 0.00"
+                placeholder="Rs 0.00"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
               />
@@ -141,10 +178,21 @@ export default function ExpenseComposer({ onSubmit }) {
             Recurring subscription / bill
           </label>
 
-          <Button type="submit" className="w-full justify-center gap-2" disabled={loading}>
-            <Icons.Plus className="h-4 w-4" />
-            {loading ? 'Saving…' : 'Add expense'}
-          </Button>
+          <div className="flex gap-2">
+            {isEditing ? (
+              <Button type="button" variant="ghost" className="flex-1 justify-center" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : (
+              <Button type="button" variant="ghost" className="flex-1 justify-center" onClick={resetForm}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 justify-center gap-2" disabled={loading}>
+              {isEditing ? <Icons.Save className="h-4 w-4" /> : <Icons.Plus className="h-4 w-4" />}
+              {loading ? 'Saving...' : isEditing ? 'Save changes' : 'Add expense'}
+            </Button>
+          </div>
         </form>
       </GlassCard>
     </motion.div>

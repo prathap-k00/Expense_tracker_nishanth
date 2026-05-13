@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import AppShell from '../components/layout/AppShell'
 import { useAuth } from '../context/AuthContext'
 import BudgetsPage from '../pages/BudgetsPage'
@@ -10,10 +12,46 @@ import LoginPage from '../pages/LoginPage'
 import SettingsPage from '../pages/SettingsPage'
 import SignupPage from '../pages/SignupPage'
 
+const LAST_ROUTE_KEY = 'financeos_last_route'
+const PROTECTED_ROUTES = ['/', '/expenses', '/income', '/budgets', '/chat', '/settings']
+
+function getLastProtectedRoute() {
+  try {
+    const stored = sessionStorage.getItem(LAST_ROUTE_KEY)
+    return PROTECTED_ROUTES.includes(stored) ? stored : '/'
+  } catch {
+    return '/'
+  }
+}
+
+function rememberProtectedRoute(pathname) {
+  try {
+    if (PROTECTED_ROUTES.includes(pathname)) {
+      sessionStorage.setItem(LAST_ROUTE_KEY, pathname)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 function ProtectedLayout() {
   const { user } = useAuth()
+  const location = useLocation()
+
+  useEffect(() => {
+    rememberProtectedRoute(location.pathname)
+  }, [location.pathname])
+
   if (!user) return <Navigate to="/login" replace />
   return <AppShell />
+}
+
+function DashboardOrLastRoute() {
+  const lastRoute = getLastProtectedRoute()
+  if (lastRoute && lastRoute !== '/') {
+    return <Navigate to={lastRoute} replace />
+  }
+  return <DashboardPage />
 }
 
 export default function AppRoutes() {
@@ -23,7 +61,7 @@ export default function AppRoutes() {
       <Route path="/signup" element={<SignupPage />} />
 
       <Route path="/" element={<ProtectedLayout />}>
-        <Route index element={<DashboardPage />} />
+        <Route index element={<DashboardOrLastRoute />} />
         <Route path="expenses" element={<ExpensesPage />} />
         <Route path="income" element={<IncomePage />} />
         <Route path="budgets" element={<BudgetsPage />} />

@@ -1,13 +1,23 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import client from '../api/client'
+import { useAuth } from './AuthContext'
 
 const FinanceContext = createContext(null)
+const emptySummary = { total_income: 0, total_expenses: 0, savings: 0 }
 
 export function FinanceProvider({ children }) {
+  const { user } = useAuth()
   const [expenses, setExpenses] = useState([])
   const [income, setIncome] = useState([])
   const [budgets, setBudgets] = useState([])
-  const [summary, setSummary] = useState({ total_income: 0, total_expenses: 0, savings: 0 })
+  const [summary, setSummary] = useState(emptySummary)
+
+  const clearFinanceData = () => {
+    setExpenses([])
+    setIncome([])
+    setBudgets([])
+    setSummary(emptySummary)
+  }
 
   const refreshExpenses = async () => {
     const { data } = await client.get('/expenses')
@@ -35,6 +45,12 @@ export function FinanceProvider({ children }) {
     await refreshSummary()
   }
 
+  const updateExpense = async (id, payload) => {
+    await client.put(`/expenses/${id}`, payload)
+    await refreshExpenses()
+    await refreshSummary()
+  }
+
   const addIncome = async (payload) => {
     await client.post('/income', payload)
     await refreshIncome()
@@ -52,12 +68,33 @@ export function FinanceProvider({ children }) {
     await refreshSummary()
   }
 
+  useLayoutEffect(() => {
+    clearFinanceData()
+  }, [user?.id])
+
   useEffect(() => {
-    refreshExpenses().catch(() => {})
-    refreshIncome().catch(() => {})
-    refreshBudgets().catch(() => {})
-    refreshSummary().catch(() => {})
-  }, [])
+    if (!user) return
+
+    let cancelled = false
+    const loadFinanceData = async () => {
+      const [expensesResult, incomeResult, budgetsResult, summaryResult] = await Promise.allSettled([
+        client.get('/expenses'),
+        client.get('/income'),
+        client.get('/budgets'),
+        client.get('/analytics/summary'),
+      ])
+      if (cancelled) return
+      setExpenses(expensesResult.status === 'fulfilled' ? expensesResult.value.data : [])
+      setIncome(incomeResult.status === 'fulfilled' ? incomeResult.value.data : [])
+      setBudgets(budgetsResult.status === 'fulfilled' ? budgetsResult.value.data : [])
+      setSummary(summaryResult.status === 'fulfilled' ? summaryResult.value.data : emptySummary)
+    }
+
+    loadFinanceData()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id])
 
   return (
     <FinanceContext.Provider
@@ -67,6 +104,7 @@ export function FinanceProvider({ children }) {
         budgets,
         summary,
         addExpense,
+        updateExpense,
         addIncome,
         addBudget,
         deleteExpense,
@@ -74,6 +112,7 @@ export function FinanceProvider({ children }) {
         refreshIncome,
         refreshBudgets,
         refreshSummary,
+        clearFinanceData,
       }}
     >
       {children}

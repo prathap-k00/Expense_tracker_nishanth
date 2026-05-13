@@ -9,7 +9,7 @@ import { useFinance } from '../context/FinanceContext'
 import { useUiStore } from '../store/uiStore'
 
 export default function ExpensesPage() {
-  const { expenses, addExpense, deleteExpense } = useFinance()
+  const { expenses, addExpense, updateExpense, deleteExpense } = useFinance()
   const pushToast = useUiStore((s) => s.pushToast)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
@@ -17,6 +17,7 @@ export default function ExpensesPage() {
   const [maxAmt, setMaxAmt] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [editingExpense, setEditingExpense] = useState(null)
 
   const filtered = useMemo(() => {
     return expenses.filter((e) => {
@@ -36,7 +37,19 @@ export default function ExpensesPage() {
 
   const handleDelete = async (id) => {
     await deleteExpense(id)
+    if (editingExpense?.id === id) setEditingExpense(null)
     pushToast({ title: 'Expense removed', message: 'Ledger refreshed across dashboards.' })
+  }
+
+  const handleSave = async (payload) => {
+    if (editingExpense) {
+      await updateExpense(editingExpense.id, payload)
+      setEditingExpense(null)
+      pushToast({ title: 'Expense updated', message: 'Dashboards now reflect the changes.' })
+      return
+    }
+    await addExpense(payload)
+    pushToast({ title: 'Expense logged', message: 'Synced with AI context memory.' })
   }
 
   return (
@@ -48,10 +61,9 @@ export default function ExpensesPage() {
 
       <div className="grid gap-8 xl:grid-cols-[360px_1fr]">
         <ExpenseComposer
-          onSubmit={async (payload) => {
-            await addExpense(payload)
-            pushToast({ title: 'Expense logged', message: 'Synced with AI context memory.' })
-          }}
+          initialExpense={editingExpense}
+          onCancel={() => setEditingExpense(null)}
+          onSubmit={handleSave}
         />
 
         <div className="space-y-6">
@@ -133,7 +145,7 @@ export default function ExpensesPage() {
             ) : (
               <div className="space-y-3">
                 {filtered.map((e) => (
-                  <ExpenseCard key={e.id} expense={e} onDelete={handleDelete} />
+                  <ExpenseCard key={e.id} expense={e} onDelete={handleDelete} onEdit={setEditingExpense} />
                 ))}
               </div>
             )}

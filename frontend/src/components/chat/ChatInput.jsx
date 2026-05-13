@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, Mic, Paperclip, SendHorizontal, Smile } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Loader2, SendHorizontal, Smile } from 'lucide-react'
+import { useState } from 'react'
 import Button from '../ui/Button'
 import { cn } from '../../lib/cn'
 
@@ -8,32 +8,6 @@ const EMOJIS = ['😀', '🚀', '💸', '📊', '✅', '⚠️', '💡', '🔔',
 
 export default function ChatInput({ value, onChange, onSubmit, busy }) {
   const [emojiOpen, setEmojiOpen] = useState(false)
-  const fileRef = useRef(null)
-  const recognitionRef = useRef(null)
-
-  useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.stop?.()
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [])
-
-  const startVoice = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) return
-    const rec = new SpeechRecognition()
-    rec.lang = 'en-IN'
-    rec.interimResults = false
-    rec.onresult = (event) => {
-      const text = event.results[0][0].transcript
-      onChange(value ? `${value} ${text}` : text)
-    }
-    rec.start()
-    recognitionRef.current = rec
-  }
 
   const submit = (e) => {
     e.preventDefault()
@@ -75,15 +49,6 @@ export default function ChatInput({ value, onChange, onSubmit, busy }) {
         >
           <div className="pointer-events-none absolute inset-x-0 -top-10 h-20 bg-gradient-to-b from-indigo-500/15 to-transparent blur-3xl" />
           <div className="relative flex items-end gap-2 p-3">
-            <input ref={fileRef} type="file" className="hidden" onChange={() => {}} />
-            <button
-              type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-finance-muted hover:text-white transition"
-              onClick={() => fileRef.current?.click()}
-              aria-label="Attach"
-            >
-              <Paperclip className="h-5 w-5" />
-            </button>
             <button
               type="button"
               className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-finance-muted hover:text-white transition"
@@ -107,14 +72,6 @@ export default function ChatInput({ value, onChange, onSubmit, busy }) {
                 }
               }}
             />
-            <button
-              type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-finance-muted hover:text-white transition"
-              onClick={startVoice}
-              aria-label="Voice"
-            >
-              <Mic className="h-5 w-5" />
-            </button>
             <Button type="submit" size="icon" className="h-11 w-11 rounded-2xl shadow-glow-sm" disabled={busy}>
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
             </Button>

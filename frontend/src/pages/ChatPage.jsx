@@ -1,5 +1,6 @@
 import { Menu, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ChatInput from '../components/chat/ChatInput'
 import ChatSidebar from '../components/chat/ChatSidebar'
 import MessageBubble from '../components/chat/MessageBubble'
@@ -11,6 +12,8 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useUiStore } from '../store/uiStore'
 
 export default function ChatPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const { refreshExpenses, refreshIncome, refreshBudgets, refreshSummary } = useFinance()
   const pushToast = useUiStore((s) => s.pushToast)
   const chatSidebarOpen = useUiStore((s) => s.chatSidebarOpen)
@@ -23,6 +26,14 @@ export default function ChatPage() {
   const [awaitingAssistant, setAwaitingAssistant] = useState(false)
   const [query, setQuery] = useState('')
   const bottomRef = useRef(null)
+
+  useEffect(() => {
+    const prompt = location.state?.prompt
+    if (typeof prompt === 'string' && prompt.trim()) {
+      setInput(prompt)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
 
   useEffect(() => {
     const loadHistory = async () => {
