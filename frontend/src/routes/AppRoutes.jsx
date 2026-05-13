@@ -61,7 +61,9 @@ export default function AppRoutes() {
       <Route path="/signup" element={<SignupPage />} />
 
       <Route path="/" element={<ProtectedLayout />}>
-        <Route index element={<DashboardOrLastRoute />} />
+        <Route index element={<Navigate to="/dashboard" replace />} />
+<Route path="dashboard" element={<DashboardPage />} />
+        
         <Route path="expenses" element={<ExpensesPage />} />
         <Route path="income" element={<IncomePage />} />
         <Route path="budgets" element={<BudgetsPage />} />
