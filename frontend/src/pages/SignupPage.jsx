@@ -10,18 +10,25 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
   const [error, setError] = useState('')
-  const { register } = useAuth()
+  const { register, sendRegisterOtp } = useAuth()
   const navigate = useNavigate()
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
     try {
-      await register({ full_name: fullName, email, password })
-      navigate('/login')
+      if (!otpSent) {
+        await sendRegisterOtp(email)
+        setOtpSent(true)
+      } else {
+        await register({ full_name: fullName, email, password, otp })
+        navigate('/login')
+      }
     } catch (err) {
-      setError(err?.response?.data?.error || 'Unable to register')
+      setError(err?.response?.data?.error || (otpSent ? 'Invalid OTP or registration failed' : 'Unable to send OTP'))
     }
   }
 
@@ -47,41 +54,64 @@ export default function SignupPage() {
               </div>
             ) : null}
 
+            {otpSent && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100 mb-4">
+                An OTP has been sent to {email}
+              </div>
+            )}
+
             <label className="space-y-1.5 text-xs text-finance-muted block">
               Full name
               <input
-                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-50"
                 placeholder="Nisha Verma"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
+                disabled={otpSent}
                 required
               />
             </label>
             <label className="space-y-1.5 text-xs text-finance-muted block">
               Email
               <input
-                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-50"
                 placeholder="you@company.com"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={otpSent}
                 required
               />
             </label>
             <label className="space-y-1.5 text-xs text-finance-muted block">
               Password
               <input
-                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-50"
                 placeholder="••••••••"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={otpSent}
                 required
               />
             </label>
 
+            {otpSent && (
+              <label className="space-y-1.5 text-xs text-finance-muted block">
+                Verification OTP
+                <input
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                  placeholder="123456"
+                  type="text"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  required
+                />
+              </label>
+            )}
+
             <Button type="submit" className="w-full justify-center gap-2 mt-2">
-              Launch FinanceOS <ArrowRight className="h-4 w-4" />
+              {otpSent ? 'Verify & Launch' : 'Send Verification OTP'} <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
 

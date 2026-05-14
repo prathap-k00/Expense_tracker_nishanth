@@ -19,8 +19,20 @@ function getStoredUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(getStoredUser)
-  const register = async ({ full_name, email, password }) => {
-    await client.post('/auth/register', { full_name, email, password })
+  const sendRegisterOtp = async (email) => {
+    await client.post('/auth/send-otp-register', { email })
+  }
+
+  const register = async ({ full_name, email, password, otp }) => {
+    await client.post('/auth/register', { full_name, email, password, otp })
+  }
+
+  const sendForgotOtp = async (email) => {
+    await client.post('/auth/send-otp-forgot', { email })
+  }
+
+  const resetPassword = async ({ email, otp, new_password }) => {
+    await client.post('/auth/reset-password', { email, otp, new_password })
   }
 
   const login = async (email, password) => {
@@ -58,7 +70,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, register, login, updateProfile, changePassword, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, sendRegisterOtp, register, login, updateProfile, changePassword, sendForgotOtp, resetPassword, logout }}>{children}</AuthContext.Provider>
   )
 }
 

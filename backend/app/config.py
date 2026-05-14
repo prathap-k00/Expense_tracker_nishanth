@@ -15,3 +15,11 @@ class Config:
     CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*")
     # Admin API: X-Admin-Key must match. Empty env value falls back to dev default.
     ADMIN_API_KEY = (os.getenv("ADMIN_API_KEY") or "dev-financeos-admin-key").strip() or "dev-financeos-admin-key"
+
+    # Mail config
+    MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.gmail.com")
+    MAIL_PORT = int(os.getenv("MAIL_PORT", 587))
+    MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "True").lower() in ("true", "1", "yes")
+    MAIL_USERNAME = os.getenv("MAIL_USERNAME")
+    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "financeos@example.com")

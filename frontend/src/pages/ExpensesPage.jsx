@@ -83,7 +83,7 @@ export default function ExpensesPage() {
                 />
               </div>
               {(query || category !== 'all' || from || to) && (
-                <button 
+                <button
                   onClick={() => {
                     setQuery('')
                     setCategory('all')

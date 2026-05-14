@@ -12,6 +12,7 @@ import IncomePage from '../pages/IncomePage'
 import LoginPage from '../pages/LoginPage'
 import SettingsPage from '../pages/SettingsPage'
 import SignupPage from '../pages/SignupPage'
+import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 
 const LAST_ROUTE_KEY = 'financeos_last_route'
 const PROTECTED_ROUTES = ['/', '/expenses', '/income', '/budgets', '/import', '/chat', '/settings']
@@ -60,6 +61,7 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route path="/" element={<ProtectedLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />

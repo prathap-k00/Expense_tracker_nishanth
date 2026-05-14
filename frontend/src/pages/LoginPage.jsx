@@ -57,7 +57,12 @@ export default function LoginPage() {
               />
             </label>
             <label className="space-y-1.5 text-xs text-finance-muted block">
-              Password
+              <div className="flex items-center justify-between">
+                <span>Password</span>
+                <Link to="/forgot-password" className="text-[11px] text-indigo-400 hover:text-indigo-300">
+                  Forgot password?
+                </Link>
+              </div>
               <input
                 className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
                 placeholder="••••••••"

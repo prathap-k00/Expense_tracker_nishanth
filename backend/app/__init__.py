@@ -5,7 +5,7 @@ from flask import Flask, jsonify, request
 from sqlalchemy import text
 from flask_cors import CORS
 from .config import Config
-from .extensions import db, jwt, migrate
+from .extensions import db, jwt, migrate, mail
 from .routes import register_blueprints
 
 
@@ -44,6 +44,7 @@ def create_app():
     db.init_app(app)
     jwt.init_app(app)
     migrate.init_app(app, db)
+    mail.init_app(app)
 
     register_blueprints(app)
 

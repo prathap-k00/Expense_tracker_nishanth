@@ -109,3 +109,11 @@ class Notification(db.Model, TimestampMixin):
     title = db.Column(db.String(120), nullable=False)
     message = db.Column(db.Text, nullable=False)
     is_read = db.Column(db.Boolean, default=False, nullable=False)
+
+
+class OTPVerification(db.Model, TimestampMixin):
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), nullable=False, index=True)
+    otp_code = db.Column(db.String(6), nullable=False)
+    purpose = db.Column(db.String(20), nullable=False) # register or forgot_password
+    expires_at = db.Column(db.DateTime, nullable=False)
