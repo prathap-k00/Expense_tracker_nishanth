@@ -25,3 +25,17 @@ export async function importFinanceCsv(file) {
   })
   return data
 }
+
+export async function parseBankCsv(file) {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await client.post('/data/parse-bank-csv', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
+export async function commitBankImport(transactions) {
+  const { data } = await client.post('/data/commit-bank-import', { transactions })
+  return data
+}

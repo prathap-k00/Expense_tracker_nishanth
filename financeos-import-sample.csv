@@ -1,0 +1,10 @@
+type,amount,category,source,date,month,limit_amount,notes,payment_method,merchant_name,tags,is_recurring
+income,75000,,Salary,2026-05-01,,,Monthly salary,,,,false
+income,8000,,Freelance,2026-05-10,,,Website project payment,,,,false
+expense,2500,Groceries,,2026-05-03,,,Weekly grocery purchase,UPI,Big Basket,food,false
+expense,1200,Transport,,2026-05-04,,,Cab and metro travel,Card,Uber,travel,false
+expense,1800,Utilities,,2026-05-07,,,Electricity bill,Net Banking,TNEB,bills,true
+expense,499,Subscriptions,,2026-05-12,,,Streaming subscription,Card,Netflix,entertainment,true
+budget,,Groceries,,,2026-05,12000,,,,,false
+budget,,Transport,,,2026-05,6000,,,,,false
+budget,,Utilities,,,2026-05,5000,,,,,false

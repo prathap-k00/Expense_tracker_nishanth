@@ -7,13 +7,14 @@ import BudgetsPage from '../pages/BudgetsPage'
 import ChatPage from '../pages/ChatPage'
 import DashboardPage from '../pages/DashboardPage'
 import ExpensesPage from '../pages/ExpensesPage'
+import ImportBankPage from '../pages/ImportBankPage'
 import IncomePage from '../pages/IncomePage'
 import LoginPage from '../pages/LoginPage'
 import SettingsPage from '../pages/SettingsPage'
 import SignupPage from '../pages/SignupPage'
 
 const LAST_ROUTE_KEY = 'financeos_last_route'
-const PROTECTED_ROUTES = ['/', '/expenses', '/income', '/budgets', '/chat', '/settings']
+const PROTECTED_ROUTES = ['/', '/expenses', '/income', '/budgets', '/import', '/chat', '/settings']
 
 function getLastProtectedRoute() {
   try {
@@ -67,6 +68,7 @@ export default function AppRoutes() {
         <Route path="expenses" element={<ExpensesPage />} />
         <Route path="income" element={<IncomePage />} />
         <Route path="budgets" element={<BudgetsPage />} />
+        <Route path="import" element={<ImportBankPage />} />
         <Route path="chat" element={<ChatPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

@@ -46,7 +46,7 @@ export default function AIInsights({ summary }) {
   ]
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2">
       {tiles.map((tile, i) => (
         <motion.div
           key={tile.title}

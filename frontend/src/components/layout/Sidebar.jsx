@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   BrainCircuit,
+  FileUp,
   LayoutDashboard,
   MessageSquareText,
   PiggyBank,
@@ -19,6 +20,7 @@ const links = [
   { to: '/expenses', label: 'Expenses', icon: TrendingDown },
   { to: '/income', label: 'Income', icon: TrendingUp },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+  { to: '/import', label: 'Import Statement', icon: FileUp },
   { to: '/chat', label: 'AI Assistant', icon: MessageSquareText },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
