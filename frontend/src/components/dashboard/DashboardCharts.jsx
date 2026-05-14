@@ -49,6 +49,8 @@ export function SpendingTrendChart({ data }) {
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '12px',
             }}
+            itemStyle={{ color: '#fff' }}
+            labelStyle={{ color: '#fff' }}
             formatter={(v) => formatINR(v)}
           />
           <Area type="monotone" dataKey="total" stroke="#818CF8" strokeWidth={2} fill="url(#spendFill)" />
@@ -84,6 +86,8 @@ export function CategoryPieChart({ data }) {
                 border: '1px solid rgba(255,255,255,0.08)',
                 borderRadius: '12px',
               }}
+              itemStyle={{ color: '#fff' }}
+              labelStyle={{ color: '#fff' }}
               formatter={(v) => formatINR(v)}
             />
             <Legend wrapperStyle={{ fontSize: 11, color: '#9CA3AF' }} />
@@ -112,6 +116,8 @@ export function IncomeExpenseBars({ data }) {
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '12px',
             }}
+            itemStyle={{ color: '#fff' }}
+            labelStyle={{ color: '#fff' }}
             formatter={(v) => formatINR(v)}
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -141,6 +147,8 @@ export function SavingsGrowthLine({ data }) {
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '12px',
             }}
+            itemStyle={{ color: '#fff' }}
+            labelStyle={{ color: '#fff' }}
             formatter={(v) => formatINR(v)}
           />
           <Line type="monotone" dataKey="savings" stroke="#A855F7" strokeWidth={3} dot={{ r: 3 }} />

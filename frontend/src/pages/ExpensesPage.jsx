@@ -23,12 +23,16 @@ export default function ExpensesPage() {
     return expenses.filter((e) => {
       if (category !== 'all' && e.category !== category) return false
       const q = query.trim().toLowerCase()
-      if (q && !(e.notes || '').toLowerCase().includes(q) && !e.category.toLowerCase().includes(q)) {
-        return false
+      if (q) {
+        const haystack = [e.notes, e.category, e.merchant_name, e.payment_method]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
       }
       const amt = Number(e.amount || 0)
-      if (minAmt && amt < Number(minAmt)) return false
-      if (maxAmt && amt > Number(maxAmt)) return false
+      if (minAmt.trim() !== '' && !isNaN(minAmt) && amt < Number(minAmt)) return false
+      if (maxAmt.trim() !== '' && !isNaN(maxAmt) && amt > Number(maxAmt)) return false
       if (from && String(e.date) < from) return false
       if (to && String(e.date) > to) return false
       return true
@@ -78,16 +82,29 @@ export default function ExpensesPage() {
                   className="w-full rounded-2xl border border-white/[0.08] bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-finance-muted focus:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
                 />
               </div>
+              {(query || category !== 'all' || from || to) && (
+                <button 
+                  onClick={() => {
+                    setQuery('')
+                    setCategory('all')
+                    setFrom('')
+                    setTo('')
+                  }}
+                  className="text-xs font-bold text-rose-400 hover:text-rose-300 transition-colors bg-rose-500/10 px-3 py-1.5 rounded-lg border border-rose-500/20"
+                >
+                  Clear Filters
+                </button>
+              )}
               <div className="flex items-center gap-2 text-xs text-finance-muted">
                 <Filter className="h-4 w-4" /> Filters apply instantly
               </div>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+            <div className="grid gap-3 md:grid-cols-3">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
               >
                 <option value="all">All categories</option>
                 {Array.from(new Set(expenses.map((e) => e.category))).map((c) => (
@@ -96,32 +113,24 @@ export default function ExpensesPage() {
                   </option>
                 ))}
               </select>
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
-              />
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
-              />
-              <input
-                inputMode="decimal"
-                placeholder="Min ₹"
-                value={minAmt}
-                onChange={(e) => setMinAmt(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
-              />
-              <input
-                inputMode="decimal"
-                placeholder="Max ₹"
-                value={maxAmt}
-                onChange={(e) => setMaxAmt(e.target.value)}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white"
-              />
+              <div className="relative">
+                <span className="absolute -top-2 left-3 bg-[#11111a] px-1 text-[10px] font-bold text-finance-muted uppercase">From</span>
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
+                />
+              </div>
+              <div className="relative">
+                <span className="absolute -top-2 left-3 bg-[#11111a] px-1 text-[10px] font-bold text-finance-muted uppercase">To</span>
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
+                />
+              </div>
             </div>
           </GlassCard>
 

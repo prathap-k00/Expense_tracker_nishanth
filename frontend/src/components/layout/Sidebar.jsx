@@ -63,18 +63,6 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
-
-      <div className="p-4">
-        <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/10 to-violet-600/10 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-200/90">
-            <BrainCircuit className="h-4 w-4" />
-            Copilot
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-finance-muted">
-            Ask FinanceOS AI for budgets, taxes, and spending clarity — context-aware to your data.
-          </p>
-        </div>
-      </div>
     </div>
   )
 
