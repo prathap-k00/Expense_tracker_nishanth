@@ -41,6 +41,7 @@ def send_otp_register():
         return jsonify({"error": "Email already exists"}), 400
         
     otp_code = generate_otp()
+    print("otp:",otp_code)
     expires_at = datetime.utcnow() + timedelta(minutes=10)
     
     # Delete any existing OTP for this email and purpose
@@ -94,6 +95,7 @@ def send_otp_forgot():
         return jsonify({"message": "If that email is registered, we have sent an OTP."})
         
     otp_code = generate_otp()
+    print("otp:",otp_code)
     expires_at = datetime.utcnow() + timedelta(minutes=10)
     
     OTPVerification.query.filter_by(email=email, purpose="forgot_password").delete()
