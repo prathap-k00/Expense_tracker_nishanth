@@ -15,8 +15,6 @@ flowchart LR
   API --> DB["SQLAlchemy database\nSQLite or PostgreSQL"]
   API --> Ollama["Ollama local LLM"]
   API --> Redis["Redis\nfuture Celery jobs"]
-  API --> Brokers["Broker scaffolds"]
-  API --> Banks["Bank sync scaffolds"]
 ```
 
 ## Backend
@@ -36,14 +34,13 @@ Startup responsibilities:
 
 | Path | Responsibility |
 | --- | --- |
-| `backend/app/models.py` | SQLAlchemy models for users, finance records, chat messages, integrations, and notifications. |
+| `backend/app/models.py` | SQLAlchemy models for users, finance records, chat messages, notifications, and OTP verification. |
 | `backend/app/routes/auth.py` | Registration and login. |
 | `backend/app/routes/expenses.py` | Expense list, create, update, and delete. |
 | `backend/app/routes/income.py` | Income list and create. |
 | `backend/app/routes/budgets.py` | Budget list and create. |
 | `backend/app/routes/analytics.py` | User finance summary. |
 | `backend/app/routes/chatbot.py` | Chat history, AI replies, and natural-language finance commands. |
-| `backend/app/routes/integrations.py` | Bank and broker scaffolds. |
 | `backend/app/routes/admin.py` | Admin dashboard, user management, transactions, AI stats, reports, support, roles, and audit endpoints. |
 | `backend/app/services/analytics_service.py` | Monthly finance summary calculations. |
 | `backend/app/services/chatbot_service.py` | Ollama request handling. |
@@ -58,12 +55,8 @@ Core entities:
 - `Budget`: month, category, limit amount.
 - `ChatMessage`: user and assistant chat history.
 
-Integration-ready entities:
+Additional entities:
 
-- `BrokerAccount`
-- `InvestmentHolding`
-- `BankAccount`
-- `BankTransaction`
 - `Notification`
 
 ## Authentication and Authorization
@@ -140,7 +133,6 @@ If no direct command matches, the backend sends finance context to Ollama and st
 
 ## Current Extension Points
 
-- Replace scaffolds in `backend/app/integrations` with real broker and bank providers.
 - Add migrations for production database changes instead of relying on `db.create_all`.
 - Wire Celery tasks to Redis for notifications, sync jobs, or recurring analytics.
 - Replace illustrative admin metrics with first-class subscription, audit, and support tables.

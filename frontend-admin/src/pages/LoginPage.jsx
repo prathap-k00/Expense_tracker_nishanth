@@ -29,7 +29,7 @@ export default function LoginPage() {
             : ''
           setErr(`Cannot reach the API (${ADMIN_API_BASE}).${hint}`)
         } else if (err.response?.status === 401) {
-          setErr('Wrong API key. Use the same value as ADMIN_API_KEY on the server (see root .env.example).')
+          setErr('Wrong key. ')
         } else {
           setErr(`Error: ${err.response?.status ?? err.message}`)
         }
@@ -50,13 +50,13 @@ export default function LoginPage() {
           </div>
           <div>
             <h1 className="font-semibold">FinanceOS Admin</h1>
-            <p className="text-xs text-admin-muted">Sign in with your admin API key</p>
+            <p className="text-xs text-admin-muted">Sign in with your admin key</p>
           </div>
         </div>
         <form onSubmit={submit} className="space-y-4">
           {err ? <p className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{err}</p> : null}
           <label className="block text-xs text-admin-muted">
-            Admin API key
+            Admin key
             <div className="relative mt-1">
               <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-admin-muted" />
               <input
@@ -69,7 +69,7 @@ export default function LoginPage() {
               />
             </div>
           </label>
-          <p className="text-[11px] text-admin-muted">Dev default is in <code className="text-indigo-300">.env.example</code> → ADMIN_API_KEY</p>
+          
           <button
             type="submit"
             disabled={loading}

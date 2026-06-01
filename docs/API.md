@@ -335,42 +335,6 @@ Supported direct command types:
 
 If no command is matched, the backend asks the configured Ollama model. If Ollama is unavailable, the endpoint returns `503` with a hint.
 
-## Integrations
-
-Integration routes require a bearer token.
-
-### `POST /api/integrations/broker/portfolio`
-
-Body:
-
-```json
-{
-  "broker_name": "zerodha",
-  "access_token": "<provider-token>"
-}
-```
-
-Returns the broker service scaffold response.
-
-### `POST /api/integrations/bank/transactions`
-
-Body:
-
-```json
-{
-  "provider": "setu",
-  "access_token": "<provider-token>"
-}
-```
-
-Returns:
-
-```json
-{
-  "transactions": []
-}
-```
-
 ## Admin
 
 Admin endpoints require `X-Admin-Key` or an accepted admin JWT.

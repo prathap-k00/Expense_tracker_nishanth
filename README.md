@@ -11,7 +11,6 @@ FinanceOS is a full-stack personal finance platform for tracking income, expense
 - Dashboard analytics for income, expenses, savings, and spending trends.
 - AI chatbot backed by Ollama for finance Q&A and natural-language CRUD actions.
 - Admin console for dashboard metrics, user search, user status changes, password resets, and activity views.
-- Broker and bank integration scaffolds for future provider implementations.
 - Docker Compose setup for backend, frontend, admin, and Redis.
 
 ## Tech Stack
@@ -31,9 +30,8 @@ FinanceOS is a full-stack personal finance platform for tracking income, expense
 projectnishanth/
   backend/                 Flask API service
     app/
-      routes/              Auth, finance, AI, integrations, and admin APIs
+      routes/              Auth, finance, AI, and admin APIs
       services/            Analytics and chatbot service logic
-      integrations/        Broker and bank provider scaffolds
       models.py            SQLAlchemy models
       config.py            Environment-backed app configuration
       __init__.py          Flask app factory and health route
@@ -157,4 +155,3 @@ See [docs/API.md](docs/API.md) for endpoint details.
 
 - The chatbot health check and free-form finance answers depend on Ollama. Run `ollama serve` and pull the configured model, for example `ollama pull llama3`.
 - Several admin metrics are currently derived or illustrative because subscription, support, and audit tables are not fully modeled yet.
-- Broker and bank providers are scaffolds and should be connected to real provider APIs before production use.

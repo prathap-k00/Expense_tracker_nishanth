@@ -65,44 +65,6 @@ class ChatMessage(db.Model, TimestampMixin):
     content = db.Column(db.Text, nullable=False)
 
 
-class BrokerAccount(db.Model, TimestampMixin):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
-    broker_name = db.Column(db.String(40), nullable=False, index=True)
-    access_token = db.Column(db.Text, nullable=False)
-    refresh_token = db.Column(db.Text)
-    token_expires_at = db.Column(db.DateTime)
-
-
-class InvestmentHolding(db.Model, TimestampMixin):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
-    symbol = db.Column(db.String(20), nullable=False, index=True)
-    quantity = db.Column(db.Float, nullable=False)
-    avg_buy_price = db.Column(db.Float, nullable=False)
-    current_price = db.Column(db.Float, nullable=False)
-    sector = db.Column(db.String(80))
-
-
-class BankAccount(db.Model, TimestampMixin):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
-    provider = db.Column(db.String(40), nullable=False)
-    account_mask = db.Column(db.String(16))
-    access_token = db.Column(db.Text, nullable=False)
-
-
-class BankTransaction(db.Model, TimestampMixin):
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
-    bank_account_id = db.Column(db.Integer, db.ForeignKey("bank_account.id"), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    category = db.Column(db.String(40), index=True)
-    description = db.Column(db.String(255))
-    date = db.Column(db.Date, nullable=False, index=True)
-    transaction_type = db.Column(db.String(20), nullable=False)
-
-
 class Notification(db.Model, TimestampMixin):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
